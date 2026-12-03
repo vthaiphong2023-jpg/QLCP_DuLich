@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 h1{font-size:22px;margin:0 0 2px}h2{font-size:16px;margin:0 0 12px}
 .sub{color:var(--mute);font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
-.grid{display:grid;gap:14px}
+.grid{display:grid;gap:14px}.grid>*{min-width:0}
 .g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
 @media(max-width:720px){.g2{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
 label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
@@ -52,6 +52,32 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .sm{font-size:13px;color:var(--mute)}
 
+
+.dbar{margin:14px 0}
+.dh{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:5px}
+.dtrack{height:18px;display:flex;border-radius:9px;overflow:hidden;background:var(--line)}
+.dtrack i{display:block;height:100%}
+.dwrap{height:18px;background:var(--line);border-radius:9px;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin:6px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend em{display:inline-block;width:11px;height:11px;border-radius:3px}
+.hatch{background:repeating-linear-gradient(45deg,#64748b 0 4px,transparent 4px 8px)}
+.dgrid{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;margin:8px 0 4px}
+.donut{width:160px;height:160px;border-radius:50%;position:relative;margin:auto}
+.donut::after{content:"";position:absolute;inset:34px;background:var(--card);border-radius:50%}
+.donut b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;font-size:12px;color:var(--mute);font-weight:400;text-align:center}
+.donut b strong{font-size:14px;color:var(--ink)}
+.dleg{max-width:460px}
+.dleg div{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin:4px 0}
+.dleg em{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.cmp{display:grid;grid-template-columns:1fr;gap:3px}
+.cmp .l{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+.mini{height:8px;border-radius:5px;background:var(--line);overflow:hidden}
+.mini i{display:block;height:100%}
+details.dd{margin-top:6px;font-size:13px}
+details.dd summary{cursor:pointer;color:var(--pri);padding:4px 0}
+details.dd .r{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+@media(max-width:640px){.dgrid{grid-template-columns:1fr}}
 /* ===== Tối ưu điện thoại ===== */
 html{-webkit-text-size-adjust:100%}
 body{overflow-x:hidden}
@@ -136,6 +162,12 @@ button,select,input{touch-action:manipulation}
 
   <div class="grid g4" style="margin-top:14px" id="kpis"></div>
   <div class="card" id="budgetCard" style="display:none"></div>
+
+  <div class="card" id="sec-dash">
+    <h2>📊 Dashboard chi phí theo gia đình / cá nhân</h2>
+    <div class="chips" id="dashTabs" style="margin:0 0 6px"><button data-dv="unit">Gia đình / cá nhân</button><button data-dv="member">Từng thành viên</button></div>
+    <div id="dash"></div>
+  </div>
 
   <div class="card" id="sec-room">
     <h2>Phân phòng</h2>
@@ -422,6 +454,50 @@ function addAdv(){
 }
 $("aAdd").onclick=addAdv;
 $("aAmt").addEventListener("keydown",e=>{if(e.key==="Enter")addAdv();});
+
+let dashView="unit";
+const DASHC=["#0f766e","#d97706","#2563eb","#7c3aed","#e11d48","#64748b"];
+const DONUTC=["#0f766e","#2563eb","#d97706","#7c3aed","#e11d48","#0891b2","#65a30d","#64748b"];
+function renderDash(){
+  document.querySelectorAll("#dashTabs [data-dv]").forEach(b=>{const on=b.dataset.dv===dashView;b.style.cssText=on?"background:var(--pri);color:#fff;border-color:var(--pri)":"";b.onclick=()=>{dashView=b.dataset.dv;renderDash();};});
+  const box=$("dash");
+  if(!S.members.length){box.innerHTML='<div class="empty">Thêm thành viên và khoản chi để xem dashboard.</div>';return;}
+  const{bal,nets,planShare,memCat}=calc();
+  const cats=CATS.map(c=>c[0]+" "+c[1]);
+  const units=[],map={};
+  S.members.forEach(m=>{
+    const f=famOf(m),k=dashView==="member"?"m:"+m:(f?"f:"+f:"i:"+m);
+    let u=map[k];
+    if(!u){u=map[k]={name:dashView==="member"?tIcon(m)+" "+m:(f?"👪 "+f:tIcon(m)+" "+m),members:[],share:0,plan:0,paid:0,adv:0,net:0,room:0,cat:{}};units.push(u);}
+    u.members.push(m);u.share+=bal[m].share;u.plan+=planShare[m]||0;u.paid+=bal[m].paid;u.adv+=bal[m].adv;u.net+=nets[m];u.room+=bal[m].room;
+    cats.forEach(c=>u.cat[c]=(u.cat[c]||0)+((memCat[m]||{})[c]||0));
+  });
+  units.forEach(u=>u.all=u.share+u.plan);
+  units.sort((a,b)=>b.all-a.all);
+  const grand=units.reduce((a,u)=>a+u.all,0),sumShare=units.reduce((a,u)=>a+u.share,0),max=Math.max(...units.map(u=>u.all),1);
+  if(grand<=0){box.innerHTML='<div class="empty">Chưa có khoản chi nào để thống kê.</div>';return;}
+  const top=units[0];
+  let h=`<div class="grid g4" style="margin:8px 0 4px"><div class="kpi"><span>Số ${dashView==="member"?"thành viên":"gia đình/cá nhân"}</span><b>${units.length}</b></div><div class="kpi"><span>Bình quân (đã chi)</span><b>${fmt(sumShare/units.length)}</b></div><div class="kpi" style="grid-column:span 2"><span>Chịu nhiều nhất (đã chi + dự kiến)</span><b style="font-size:16px">${esc(top.name)} · ${fmt(top.all)} (${(top.all/grand*100).toFixed(0)}%)</b></div></div>`;
+  // donut
+  let acc=0;const stops=units.map((u,i)=>{const a=acc/grand*100;acc+=u.all;return DONUTC[i%DONUTC.length]+" "+a+"% "+(acc/grand*100)+"%";}).join(",");
+  h+=`<h2 style="margin-top:14px;font-size:14px">Tỷ trọng chi phí</h2><div class="dgrid"><div class="donut" style="background:conic-gradient(${stops})"><b>Tổng dự toán<strong>${fmt(grand)}</strong></b></div><div class="dleg">${units.map((u,i)=>`<div><span><em style="background:${DONUTC[i%DONUTC.length]}"></em>${esc(u.name)}</span><b>${(u.all/grand*100).toFixed(1)}%</b></div>`).join("")}</div></div>`;
+  // stacked bars
+  h+=`<h2 style="margin-top:16px;font-size:14px">Chi phí từng ${dashView==="member"?"thành viên":"gia đình / cá nhân"} theo hạng mục</h2><div class="legend">${cats.map((c,i)=>`<span><em style="background:${DASHC[i]}"></em>${esc(c)}</span>`).join("")}<span><em class="hatch"></em>Dự kiến chưa chi</span></div>`;
+  units.forEach(u=>{
+    const segs=cats.map((c,i)=>u.cat[c]>0?`<i title="${esc(c)}: ${fmt(u.cat[c])}" style="width:${u.cat[c]/u.all*100}%;background:${DASHC[i]}"></i>`:"").join("")+(u.plan>0?`<i title="Dự kiến: ${fmt(u.plan)}" class="hatch" style="width:${u.plan/u.all*100}%;opacity:.7"></i>`:"");
+    const det=u.members.length>1?`<details class="dd"><summary>Chi tiết ${u.members.length} thành viên</summary>${u.members.map(m=>`<div class="r"><span>${tIcon(m)} ${esc(m)}</span><span>chịu <b>${fmt(bal[m].share)}</b> · ứng ${fmt(bal[m].paid+bal[m].adv)} · <b class="${nets[m]>1?"pos":nets[m]<-1?"neg":""}">${nets[m]>1?"+":""}${fmt(nets[m])}</b></span></div>`).join("")}</details>`:"";
+    h+=`<div class="dbar"><div class="dh"><span>${esc(u.name)} <span class="sm">${u.members.length>1?"("+u.members.length+" người)":""}</span></span><b>${fmt(u.share)}</b></div><div class="dwrap"><div class="dtrack" style="width:${u.all/max*100}%">${segs}</div></div>${u.plan>0?`<div class="sm">+ ${fmt(u.plan)} dự kiến chưa chi</div>`:""}${u.room>0?`<div class="sm">Trong đó tiền phòng: ${fmt(u.room)}</div>`:""}${det}</div>`;
+  });
+  // compare
+  const cmax=Math.max(...units.map(u=>Math.max(u.paid+u.adv,u.share)),1);
+  h+=`<h2 style="margin-top:16px;font-size:14px">Đã ứng so với phải chịu</h2><div class="legend"><span><em style="background:var(--pri)"></em>Đã ứng (trả hộ + tạm thu)</span><span><em style="background:#d97706"></em>Phải chịu (đã chi)</span></div>`;
+  units.forEach(u=>{
+    const adv=u.paid+u.adv;
+    h+=`<div class="dbar" style="margin:12px 0"><div class="dh"><span>${esc(u.name)}</span><b class="${u.net>1?"pos":u.net<-1?"neg":""}">${u.net>1?"Được hoàn "+fmt(u.net):u.net<-1?"Cần nộp thêm "+fmt(-u.net):"Cân bằng"}</b></div><div class="cmp"><div class="l"><span>Đã ứng</span><span>${fmt(adv)}</span></div><div class="mini"><i style="width:${adv/cmax*100}%;background:var(--pri)"></i></div><div class="l"><span>Phải chịu</span><span>${fmt(u.share)}</span></div><div class="mini"><i style="width:${u.share/cmax*100}%;background:#d97706"></i></div></div></div>`;
+  });
+  h+=`<div class="sm">Số hoàn / nộp thêm đã tính tạm thu và tiền quỹ chung (xem mục Tạm thu &amp; quyết toán). Phần "dự kiến" chỉ để tham khảo, chưa tính vào quyết toán.</div>`;
+  box.innerHTML=h;
+}
 function toggleType(n){S.types[n]=isChild(n)?"adult":"child";save();render();}
 $("mAdd").onclick=addMember;
 $("mName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addMember();}});
@@ -512,10 +588,10 @@ function calc(){
   planned.forEach(e=>{planTotal+=e.amount;planByCat[e.cat]=(planByCat[e.cat]||0)+e.amount;Object.entries(shareMap(e)).forEach(([m,v])=>{if(m in planShare)planShare[m]+=v;});});
   const total=EX.reduce((s,e)=>s+e.amount,0);
   const bal={};S.members.forEach(m=>bal[m]={paid:0,share:0,room:0,adv:0});
-  let fundSpent=0,advTotal=0;
+  let fundSpent=0,advTotal=0;const memCat={};S.members.forEach(m=>memCat[m]={});
   EX.forEach(e=>{
     if(e.payer===FUND)fundSpent+=e.amount;else if(bal[e.payer])bal[e.payer].paid+=e.amount;
-    Object.entries(shareMap(e)).forEach(([m,v])=>{if(bal[m]){bal[m].share+=v;if(e.cat===LODGE)bal[m].room+=v;}});
+    Object.entries(shareMap(e)).forEach(([m,v])=>{if(bal[m]){bal[m].share+=v;if(e.cat===LODGE)bal[m].room+=v;memCat[m][e.cat]=(memCat[m][e.cat]||0)+v;}});
   });
   S.advances.forEach(a=>{if(!bal[a.member])return;advTotal+=a.amount;const f=famOf(a.member),g=f?S.members.filter(m=>famOf(m)===f):[a.member];g.forEach(m=>{bal[m].adv+=a.amount/g.length;});});
   const fundRemain=advTotal-fundSpent;
@@ -530,7 +606,7 @@ function calc(){
   const units={};
   S.members.forEach(m=>{const k=famOf(m)||"\u0000single";const u=units[k]||(units[k]={name:famOf(m),n:0,adult:0,child:0,share:0,room:0,paid:0,net:0});u.n++;u[isChild(m)?"child":"adult"]++;u.share+=bal[m].share;u.room+=bal[m].room;u.paid+=bal[m].paid+bal[m].adv;u.net+=nets[m];});
   const lodgeTotal=EX.filter(e=>e.cat===LODGE).reduce((s,e)=>s+e.amount,0);
-  return{total,bal,byCat,grp,units,lodgeTotal,nets,fundSpent,advTotal,fundRemain,planTotal,planByCat,planShare};
+  return{total,bal,byCat,grp,units,lodgeTotal,nets,fundSpent,advTotal,fundRemain,planTotal,planByCat,planShare,memCat};
 }
 function settlements(nets){
   const cr=[],db=[];
@@ -563,7 +639,7 @@ function renderSummary(){
   }else $("budgetCard").style.display="none";
 }
 function render(){
-  renderMembers();renderSummary();renderRooms();renderAdv();
+  renderMembers();renderSummary();renderRooms();renderAdv();renderDash();
   const{total,bal,byCat,grp,units,lodgeTotal,nets,planTotal,planByCat,planShare}=calc();
   // families
   if(S.members.length){
