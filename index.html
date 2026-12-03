@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chi phí du lịch">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Quản lý chi phí chuyến du lịch</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#6b7685;--line:#e3e7ec;--pri:#0f766e;--pri2:#ccfbf1;--warn:#b45309;--bad:#b91c1c;--ok:#15803d}
+@media(prefers-color-scheme:dark){:root{--bg:#10151b;--card:#18202a;--ink:#e8edf2;--mute:#97a3b1;--line:#2a3541;--pri:#2dd4bf;--pri2:#123a38;--warn:#fbbf24;--bad:#f87171;--ok:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 2px}h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:720px){.g2{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+input:focus,select:focus{outline:2px solid var(--pri);outline-offset:0}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
+@media(prefers-color-scheme:dark){button.pri{color:#06201e}}
+button.x{padding:2px 8px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.kpi{padding:12px;border-radius:10px;background:var(--bg)}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:12px;color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--pri)}
+.bar.over>i{background:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--pri2);border-radius:99px;padding:3px 6px 3px 12px;font-size:13px}
+.chk{display:flex;gap:6px;flex-wrap:wrap}
+.chk label{display:inline-flex;align-items:center;gap:4px;margin:0;padding:4px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--ink);cursor:pointer}
+.chk input{width:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.cat{display:grid;grid-template-columns:110px 1fr 100px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.empty{color:var(--mute);text-align:center;padding:18px 0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.sm{font-size:13px;color:var(--mute)}
+
+/* ===== Tối ưu điện thoại ===== */
+html{-webkit-text-size-adjust:100%}
+body{overflow-x:hidden}
+button,select,input{touch-action:manipulation}
+#bnav{display:none}
+.tblwrap,#byGroup,#roomSum,#byFam,#aTable,#aHist,#settle{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:640px){
+  body{font-size:15px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .wrap{padding:10px 10px 0}
+  h1{font-size:19px}
+  .card{padding:12px;border-radius:14px;margin-top:10px}
+  input,select{font-size:16px;padding:11px 12px;min-height:46px;border-radius:10px}
+  input[type=checkbox]{min-height:0}
+  button{min-height:44px;padding:10px 14px;border-radius:10px}
+  button.x{min-height:40px;min-width:40px;padding:6px 10px}
+  .row{gap:8px}
+  .row>*{flex:1 1 calc(50% - 8px);min-width:calc(50% - 8px)}
+  .row>*[style*="flex:2"],.row>*[style*="flex:3"]{flex:1 1 100%;min-width:100%}
+  .row[style*="nowrap"]{flex-wrap:wrap!important}
+  .row[style*="nowrap"]>*{flex:1 1 calc(50% - 8px)!important;min-width:calc(50% - 8px)}
+  .row[style*="nowrap"]>input{flex:1 1 100%!important;min-width:100%}
+  .row[style*="nowrap"]>button:not(.x){flex:1 1 100%!important}
+  #mFam{flex:1 1 100%!important;min-width:100%}
+  .row>div[style*="flex:0 0 auto"]{flex:1 1 100%;min-width:100%}
+  .row>div[style*="flex:0 0 auto"] button{width:100%}
+  .g4{gap:8px}
+  .kpi{padding:10px}.kpi b{font-size:17px}.kpi span{font-size:11.5px}
+  .chip{font-size:13.5px;padding:4px 6px 4px 10px;flex-wrap:wrap}
+  .chip .x{min-height:34px;min-width:34px;padding:4px 8px}
+  .chk label{padding:9px 12px;font-size:14px}
+  .tools{gap:8px}.tools>button{flex:1 1 calc(50% - 8px)}
+  .tools>.sm{flex:1 1 100%}
+  #reset{margin-left:0!important;flex:1 1 100%}
+  .cat{grid-template-columns:1fr!important;gap:3px;margin:10px 0}
+  .cat>span:last-child{text-align:left!important}
+  #nightTabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+  #nightTabs button{flex:0 0 auto;white-space:nowrap}
+  #eQuick{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;align-items:center}
+  #eQuick button{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:6px 12px}
+  #eQuick .sm{flex:0 0 auto}
+  /* bảng → thẻ */
+  table.stack,table.stack tbody{display:block;width:100%}
+  table.stack thead{display:none}
+  table.stack tr{display:block;border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:0 0 10px;background:var(--bg)}
+  table.stack td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:0;border-bottom:1px dashed var(--line);padding:7px 0;text-align:right!important;white-space:normal!important}
+  table.stack td:last-child{border-bottom:0}
+  table.stack td::before{content:attr(data-l);flex:0 0 38%;max-width:38%;text-align:left;font-size:12px;color:var(--mute);font-weight:600}
+  table.stack td[data-l=""]::before{display:none}
+  table.stack td[data-l=""]{justify-content:flex-end}
+  table.stack td.empty{display:block;text-align:center!important}
+  table.stack td.empty::before{display:none}
+  /* thanh điều hướng dưới */
+  #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px}
+  #bnav button{flex:1;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;border:0;background:transparent;padding:4px 2px;color:var(--mute)}
+  #bnav button b{font-size:19px;line-height:1;font-weight:400}
+  #bnav button.on{color:var(--pri);font-weight:700}
+  #bnav button.main b{background:var(--pri);color:#fff;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-top:-18px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .sec-anchor{scroll-margin-top:8px}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+  <h1>✈️ Quản lý chi phí chuyến du lịch</h1>
+  <div class="sub">Ghi chi tiêu, theo dõi ngân sách và tự động chia tiền giữa các thành viên.</div>
+
+  <div class="card">
+    <h2>1. Thông tin chuyến đi</h2>
+    <div class="row">
+      <div style="flex:2"><label>Tên chuyến đi</label><input id="tName" placeholder="VD: Đà Nẵng - Hội An 4N3Đ"></div>
+      <div><label>Từ ngày</label><input id="tStart" type="date"></div>
+      <div><label>Đến ngày</label><input id="tEnd" type="date"></div>
+      <div><label>Ngân sách (VNĐ)</label><input id="tBudget" type="number" min="0" step="100000" placeholder="20000000"></div>
+      <div><label>Trẻ em chịu bao nhiêu % phần của người lớn</label><input id="tChild" type="number" min="0" max="100" step="5" placeholder="100"></div>
+    </div>
+    <div style="margin-top:12px">
+      <label>Thành viên (nhấn Enter hoặc Thêm)</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="mName" placeholder="Tên thành viên"><select id="mGender" style="flex:0 0 100px"><option value="male">♂ Nam</option><option value="female">♀ Nữ</option></select><select id="mType" style="flex:0 0 130px"><option value="adult">Người lớn</option><option value="child">Trẻ em</option></select><select id="mGroup" style="flex:0 0 130px"><option value="single">Cá nhân</option><option value="family">Gia đình</option></select><input id="mFam" list="famList" placeholder="Tên gia đình (VD: Nhà anh Nam)" style="display:none"><datalist id="famList"></datalist><button id="mAdd" style="flex:0 0 auto">Thêm</button></div>
+      <div class="chips" id="members"></div>
+    </div>
+  </div>
+
+  <div class="grid g4" style="margin-top:14px" id="kpis"></div>
+  <div class="card" id="budgetCard" style="display:none"></div>
+
+  <div class="card" id="sec-room">
+    <h2>Phân phòng</h2>
+    <div class="sm" style="margin-bottom:8px">Quy tắc kiểm tra: người lớn khác giới chỉ được ở chung phòng nếu cùng một gia đình; không vượt sức chứa; mọi người lớn cần có giới tính. Trẻ em không bị giới hạn giới tính.</div>
+    <div class="row" style="align-items:end;margin-bottom:10px"><div style="flex:0 0 160px"><label>Số đêm ở lại</label><input id="rNights" type="number" min="1" max="14"></div><div class="sm" style="flex:3">Mỗi đêm có một bảng phân phòng riêng. Giá phòng nhập theo đêm, chỉ tính cho những đêm phòng có người ở.</div></div>
+    <div class="row" style="align-items:end">
+      <div style="flex:2"><label>Tên phòng</label><input id="rName" placeholder="VD: Phòng 101"></div>
+      <div><label>Sức chứa (người)</label><input id="rCap" type="number" min="1" value="2"></div>
+      <div><label>Giá phòng / đêm (VNĐ, tùy chọn)</label><input id="rPrice" type="number" min="0" step="10000"></div>
+      <div style="flex:0 0 auto"><button class="pri" id="rAdd">Thêm phòng</button></div>
+    </div>
+    <div class="tools" style="margin-top:10px"><button id="rAuto">Gợi ý cho đêm này</button><button id="rAutoAll">Gợi ý cho tất cả các đêm</button><button id="rCopy">Sao chép từ đêm trước</button><button id="rClear">Bỏ phân công đêm này</button><span class="sm" id="rMsg"></span></div>
+    <div class="chips" id="nightTabs" style="margin-top:12px"></div>
+    <div id="rooms" class="grid g2" style="margin-top:10px"></div>
+    <div id="unassigned" style="margin-top:10px"></div>
+    <h2 style="margin-top:16px">Tổng hợp phòng theo đêm</h2>
+    <div id="roomSum" style="overflow-x:auto"></div>
+  </div>
+
+  <div class="card" id="sec-adv">
+    <h2>Tạm thu &amp; quyết toán sau chuyến đi</h2>
+    <div class="sm" style="margin-bottom:8px">Thu tạm ứng của từng người vào quỹ chung. Khoản chi nào trả từ quỹ, chọn người trả là "💰 Quỹ chung" ở mục thêm khoản chi. Sau chuyến đi, app tự tính ai cần nộp thêm, ai được hoàn lại.</div>
+    <div class="row" style="align-items:end">
+      <div><label>Người giữ quỹ</label><select id="aHolder"></select></div>
+      <div><label>Mức tạm thu đề nghị / người lớn (VNĐ)</label><input id="aTarget" type="number" min="0" step="100000"></div>
+      <div style="flex:0 0 auto"><button id="aFromBudget">Lấy từ ngân sách</button> <button id="aFromPlan">Lấy từ dự toán</button></div>
+    </div>
+    <div class="row" style="align-items:end;margin-top:10px">
+      <div><label>Ngày thu</label><input id="aDate" type="date"></div>
+      <div><label>Người nộp</label><select id="aMember"></select></div>
+      <div><label>Số tiền (VNĐ)</label><input id="aAmt" type="number" min="0" step="10000"></div>
+      <div style="flex:2"><label>Ghi chú</label><input id="aNote" placeholder="VD: Đợt 1, chuyển khoản"></div>
+      <div style="flex:0 0 auto"><button class="pri" id="aAdd">Ghi nhận tạm thu</button></div>
+    </div>
+    <div class="sm" style="margin-top:6px">Người nộp thuộc một gia đình thì khoản tạm thu được chia đều cho tất cả thành viên trong gia đình đó (kể cả người nộp); cá nhân thì tính riêng.</div><div class="sm" id="aMsg" style="margin-top:2px"></div>
+    <div class="grid g4" style="margin-top:10px" id="aKpi"></div>
+    <div style="overflow-x:auto;margin-top:10px" id="aTable"></div>
+    <h2 style="margin-top:14px">Quyết toán</h2>
+    <div class="grid g2" id="aSettle"></div>
+    <div id="aHist" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" id="sec-add">
+    <h2 id="formTitle">2. Thêm khoản chi</h2>
+    <div class="row">
+      <div><label>Ngày</label><input id="eDate" type="date"></div>
+      <div><label>Hạng mục</label><select id="eCat"></select></div>
+      <div style="flex:2"><label>Nội dung</label><input id="eDesc" placeholder="VD: Bún chả cá, vé Bà Nà..."></div>
+      <div><label>Số tiền (VNĐ)</label><input id="eAmt" type="number" min="0" step="1000"></div>
+      <div><label>Người trả</label><select id="ePayer"></select></div>
+      <div><label>Trạng thái</label><select id="eStatus"><option value="actual">✅ Đã chi</option><option value="planned">🕒 Dự kiến</option></select></div>
+    </div>
+    <div style="margin-top:10px"><label>Chia cho (bỏ chọn người không tham gia khoản này)</label><div class="chips" id="eQuick" style="margin:0 0 8px"></div><div class="chk" id="eSplit"></div>
+      <label style="display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--ink);font-size:13px"><input type="checkbox" id="eCustomOn" style="width:auto"> Nhập số tiền riêng cho từng người (tổng tự cộng thành số tiền khoản chi; dùng khi mỗi người chi thực tế khác nhau)</label>
+      <div class="row" id="eCustom" style="margin-top:6px"></div></div>
+    <div class="tools"><button class="pri" id="eSave">Thêm khoản chi</button><button id="eCancel" style="display:none">Hủy sửa</button><span class="sm" id="eMsg"></span></div>
+  </div>
+
+  <div class="card"><h2>Chi phí theo gia đình / cá nhân &amp; tiền phòng</h2><div id="byFam"></div></div>
+
+  <div class="card"><h2>Chi phí theo nhóm: người lớn / trẻ em</h2><div id="byGroup"></div></div>
+
+  <div class="grid g2">
+    <div class="card"><h2>Chi theo hạng mục</h2><div id="byCat"></div></div>
+    <div class="card"><h2>Cân đối &amp; chia tiền</h2><div id="settle"></div></div>
+  </div>
+
+  <div class="card" id="sec-list">
+    <div class="row" style="align-items:end">
+      <div style="flex:3"><h2 style="margin:0">Danh sách khoản chi</h2></div>
+      <div><label>Lọc hạng mục</label><select id="fCat"></select></div>
+      <div><label>Lọc trạng thái</label><select id="fStatus"><option value="">Tất cả</option><option value="actual">✅ Đã chi</option><option value="planned">🕒 Dự kiến</option></select></div>
+    </div>
+    <div style="overflow-x:auto;margin-top:8px"><table><thead><tr><th>Ngày</th><th>Nội dung</th><th>Người trả</th><th>Chia cho</th><th>Trạng thái</th><th class="n">Số tiền</th><th></th></tr></thead><tbody id="list"></tbody></table></div>
+    <div class="tools">
+      <button id="copyTxt">Sao chép báo cáo (văn bản)</button>
+      <button id="copyCsv">Sao chép CSV (dán vào Excel)</button>
+      <button id="reset" style="margin-left:auto;color:var(--bad)">Xóa toàn bộ dữ liệu</button>
+    </div>
+    <div class="sm" id="toolMsg" style="margin-top:6px"></div>
+    <div class="sm" style="margin-top:6px">Dữ liệu được lưu trong trình duyệt của bạn trên thiết bị này; hãy sao chép báo cáo/CSV để lưu trữ lâu dài hoặc gửi cho cả nhóm.</div>
+  </div>
+</div>
+
+
+<nav id="bnav" aria-label="Điều hướng nhanh">
+  <button data-go="top"><b>🏠</b>Tổng quan</button>
+  <button data-go="sec-list"><b>📋</b>Khoản chi</button>
+  <button data-go="sec-add" class="main"><b>＋</b>Thêm chi</button>
+  <button data-go="sec-room"><b>🛏️</b>Phòng</button>
+  <button data-go="sec-adv"><b>💰</b>Tạm thu</button>
+</nav>
+<script>
+const CATS=[["🍜","Ăn uống"],["🚕","Di chuyển"],["🏨","Lưu trú"],["🎟️","Vé & tham quan"],["🛍️","Mua sắm"],["📦","Khác"]];
+const KEY="trip-expense-v1";
+const $=id=>document.getElementById(id);
+const fmt=n=>new Intl.NumberFormat("vi-VN").format(Math.round(n))+"đ";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+let S={trip:{name:"",start:"",end:"",budget:0},members:[],types:{},fam:{},gender:{},rooms:[],assign:{},nights:2,assigns:[{}],advances:[],holder:"",advTarget:0,childPct:100,expenses:[]};
+let editId=null;
+const isAct=e=>e.status!=="planned";
+const LODGE="🏨 Lưu trú";
+const famOf=m=>(S.fam&&S.fam[m])||"";
+const genOf=m=>(S.gender&&S.gender[m])||"";
+const gIcon=m=>genOf(m)==="male"?"♂ Nam":genOf(m)==="female"?"♀ Nữ":"? Chưa rõ";
+const FUND="__FUND__",FUNDN="💰 Quỹ chung";
+const payerLabel=p=>p===FUND?FUNDN:p;
+let curNight=0;
+const nightsN=()=>Math.max(1,Math.min(14,Math.round(S.nights)||1));
+const asg=n=>(S.assigns[n]=S.assigns[n]||{});
+const roomMembers=(id,n=curNight)=>S.members.filter(m=>asg(n)[m]===id);
+const nightLabel=n=>{let t="Đêm "+(n+1);if(S.trip.start){const d=new Date(S.trip.start);if(!isNaN(d)){d.setDate(d.getDate()+n);t+=" ("+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+")";}}return t;};
+const isChild=m=>S.types[m]==="child";
+const wOf=m=>isChild(m)?(S.childPct??100)/100:1;
+const tIcon=m=>isChild(m)?"🧒":"🧑";
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+if(!Array.isArray(S.assigns)||!S.assigns.length)S.assigns=[S.assign&&Object.keys(S.assign).length?S.assign:{}];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+// init static controls
+$("eCat").innerHTML=CATS.map(c=>`<option>${c[0]} ${c[1]}</option>`).join("");
+$("fCat").innerHTML='<option value="">Tất cả</option>'+CATS.map(c=>`<option>${c[0]} ${c[1]}</option>`).join("");
+$("eDate").value=today();
+
+["tName","tStart","tEnd","tBudget","tChild"].forEach(id=>$(id).addEventListener("input",()=>{
+  S.trip.name=$("tName").value;S.trip.start=$("tStart").value;S.trip.end=$("tEnd").value;S.trip.budget=+$("tBudget").value||0;
+  const c=$("tChild").value;S.childPct=c===""?100:Math.min(100,Math.max(0,+c));save();render();}));
+function loadTrip(){$("tName").value=S.trip.name||"";$("tStart").value=S.trip.start||"";$("tEnd").value=S.trip.end||"";$("tBudget").value=S.trip.budget||"";$("tChild").value=S.childPct??100;}
+
+function addMember(){
+  const n=$("mName").value.trim();if(!n)return;
+  if(S.members.some(m=>m.toLowerCase()===n.toLowerCase())){$("mName").value="";return;}
+  const fam=$("mGroup").value==="family"?$("mFam").value.trim():"";
+  if($("mGroup").value==="family"&&!fam)return alert_("Nhập tên gia đình cho thành viên này.");
+  S.members.push(n);S.types[n]=$("mType").value;S.fam[n]=fam;S.gender[n]=$("mGender").value;$("mName").value="";save();render();
+}
+$("mGroup").onchange=()=>{$("mFam").style.display=$("mGroup").value==="family"?"":"none";};
+function toggleFam(n){
+  if(famOf(n)){S.fam[n]="";}
+  else{const f=$("mFam").value.trim();if(!f)return alert_("Nhập tên gia đình ở ô bên trên (chọn Gia đình) rồi bấm lại nhãn Cá nhân của "+n+".");S.fam[n]=f;}
+  save();render();
+}
+function sortedMembers(){return S.members.map((m,i)=>[m,i]).sort((a,b)=>{const fa=famOf(a[0]),fb=famOf(b[0]);if(!fa!==!fb)return fa?-1:1;return fa.localeCompare(fb,"vi")||a[1]-b[1];}).map(x=>x[0]);}
+function roomCheck(r,n=curNight){
+  const occ=roomMembers(r.id,n),w=[];
+  if(occ.length>r.cap)w.push("Vượt sức chứa ("+occ.length+"/"+r.cap+")");
+  const ad=occ.filter(m=>!isChild(m));
+  const unk=ad.filter(m=>!genOf(m));
+  if(unk.length)w.push("Chưa rõ giới tính: "+unk.join(", "));
+  const gs=new Set(ad.map(genOf).filter(Boolean));
+  const fams=new Set(ad.map(famOf));
+  const sameFam=fams.size===1&&[...fams][0]!=="";
+  if(gs.size>1&&!sameFam)w.push("Người lớn khác giới ở chung nhưng không cùng gia đình");
+  let label="Trống";
+  if(occ.length){
+    const f=new Set(occ.map(famOf));
+    if(f.size===1&&[...f][0]!=="")label="Phòng gia đình";
+    else if(gs.size===1)label=[...gs][0]==="male"?"Phòng nam":"Phòng nữ";
+    else if(gs.size>1)label="Hỗn hợp";
+    else label="Chỉ có trẻ em";
+  }
+  return{w,label,occ};
+}
+function unassignedIn(n){const valid=new Set(S.rooms.map(r=>r.id));return S.members.filter(m=>!valid.has(asg(n)[m]));}
+function nightOk(n){return S.rooms.every(r=>!roomCheck(r,n).w.length)&&(!S.rooms.length||!unassignedIn(n).length);}
+function nightCosts(n){const c={};S.rooms.forEach(r=>{const occ=roomMembers(r.id,n);if(!occ.length||!r.price)return;const sw=occ.reduce((a,m)=>a+wOf(m),0);occ.forEach(m=>{c[m]=(c[m]||0)+(sw>0?r.price*wOf(m)/sw:r.price/occ.length);});});return c;}
+function renderRooms(){
+  const N=nightsN();if(curNight>=N)curNight=N-1;
+  if(document.activeElement!==$("rNights"))$("rNights").value=N;
+  $("nightTabs").innerHTML=Array.from({length:N},(_,n)=>`<button data-nt="${n}" style="${n===curNight?'background:var(--pri);color:#fff;border-color:var(--pri)':''}">${esc(nightLabel(n))} ${S.rooms.length&&S.members.length?(nightOk(n)?"✅":"⚠️"):""}</button>`).join("");
+  $("nightTabs").querySelectorAll("[data-nt]").forEach(b=>b.onclick=()=>{curNight=+b.dataset.nt;renderRooms();});
+  const un=unassignedIn(curNight);
+  $("rooms").innerHTML=S.rooms.length?S.rooms.map(r=>{
+    const c=roomCheck(r),sw=c.occ.reduce((a,m)=>a+wOf(m),0);
+    const opts=un.map(m=>`<option value="${esc(m)}">${esc(m)} (${gIcon(m)})</option>`).join("");
+    return`<div class="kpi" style="border:1px solid ${c.w.length?'var(--bad)':'var(--line)'}"><div class="row" style="flex-wrap:nowrap;justify-content:space-between;align-items:center"><b style="flex:1">${esc(r.name)} <span class="sm">· ${c.occ.length}/${r.cap} · ${c.label}</span></b><button class="x" data-rd="${r.id}" title="Xóa phòng (mọi đêm)">🗑</button></div>
+    ${r.price?`<div class="sm">Giá phòng ${fmt(r.price)}/đêm${c.occ.length?" · đêm này mỗi người ~ "+c.occ.map(m=>esc(m)+": "+fmt(sw>0?r.price*wOf(m)/sw:r.price/c.occ.length)).join(", "):""}</div>`:""}
+    <div class="chips">${c.occ.map(m=>`<span class="chip">${isChild(m)?"🧒":"🧑"} ${esc(m)} ${genOf(m)==="male"?"♂":genOf(m)==="female"?"♀":"?"}<button class="x" data-un="${esc(m)}" title="Bỏ khỏi phòng">✕</button></span>`).join("")||'<span class="sm">Chưa có ai.</span>'}</div>
+    ${c.w.length?`<div class="neg" style="font-size:13px;margin-top:6px">⚠️ ${c.w.map(esc).join("<br>⚠️ ")}</div>`:c.occ.length?'<div class="pos" style="font-size:13px;margin-top:6px">✅ Hợp lệ</div>':""}
+    ${un.length?`<select data-pick="${r.id}" style="margin-top:8px"><option value="">+ Thêm người vào phòng...</option>${opts}</select>`:""}</div>`}).join(""):'<div class="empty" style="grid-column:1/-1">Chưa có phòng nào.</div>';
+  $("rooms").querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>{delete asg(curNight)[b.dataset.un];save();renderRooms();});
+  $("rooms").querySelectorAll("[data-rd]").forEach(b=>b.onclick=()=>{S.rooms=S.rooms.filter(r=>r.id!==b.dataset.rd);S.assigns.forEach(a=>S.members.forEach(m=>{if(a[m]===b.dataset.rd)delete a[m];}));save();renderRooms();});
+  $("rooms").querySelectorAll("[data-pick]").forEach(sel=>sel.onchange=()=>{if(sel.value){asg(curNight)[sel.value]=sel.dataset.pick;save();renderRooms();}});
+  $("unassigned").innerHTML=S.members.length&&S.rooms.length?(un.length?`<b style="font-size:13px">${esc(nightLabel(curNight))}: chưa có phòng (${un.length}):</b> <span class="sm">${un.map(m=>`${isChild(m)?"🧒":"🧑"} ${esc(m)} ${genOf(m)==="male"?"♂":genOf(m)==="female"?"♀":"?"}${famOf(m)?" · 👪 "+esc(famOf(m)):""}`).join(" · ")}</span>`:`<span class="pos" style="font-size:13px">✅ ${esc(nightLabel(curNight))}: mọi người đã có phòng.</span>`):"";
+  // summary
+  if(S.members.length&&S.rooms.length){
+    const rn=(m,n)=>{const r=S.rooms.find(r=>r.id===asg(n)[m]);return r?esc(r.name):'<span class="neg">—</span>';};
+    const costs=Array.from({length:N},(_,n)=>nightCosts(n));
+    const hasPrice=S.rooms.some(r=>r.price);
+    let tot=0;costs.forEach(c=>Object.values(c).forEach(v=>tot+=v));
+    $("roomSum").innerHTML=`<table><thead><tr><th>Thành viên</th>${Array.from({length:N},(_,n)=>`<th>${esc(nightLabel(n))}</th>`).join("")}${hasPrice?'<th class="n">Tiền phòng ước tính</th>':""}</tr></thead><tbody>`+
+      sortedMembers().map(m=>`<tr><td>${tIcon(m)} ${esc(m)} <span class="sm">${genOf(m)==="male"?"♂":genOf(m)==="female"?"♀":"?"}${famOf(m)?" · 👪 "+esc(famOf(m)):""}</span></td>${Array.from({length:N},(_,n)=>`<td>${rn(m,n)}</td>`).join("")}${hasPrice?`<td class="n"><b>${fmt(costs.reduce((a,c)=>a+(c[m]||0),0))}</b></td>`:""}</tr>`).join("")+
+      (hasPrice?`<tr><td><b>Tổng</b></td>${Array.from({length:N},(_,n)=>`<td class="sm">${fmt(Object.values(costs[n]).reduce((a,b)=>a+b,0))}</td>`).join("")}<td class="n"><b>${fmt(tot)}</b></td></tr>`:"")+`</tbody></table><div class="sm" style="margin-top:6px">Tiền phòng ước tính chỉ để tham khảo; khoản chi thực tế vẫn nhập ở hạng mục "🏨 Lưu trú" và chọn đúng người ở từng đêm.</div>`;
+  }else $("roomSum").innerHTML="";
+}
+function addRoom(){
+  const n=$("rName").value.trim(),cap=Math.max(1,parseInt($("rCap").value)||1);
+  if(!n)return($("rMsg").textContent="Nhập tên phòng.");
+  S.rooms.push({id:Date.now()+""+Math.random().toString(36).slice(2,5),name:n,cap,price:+$("rPrice").value||0});
+  $("rName").value="";$("rPrice").value="";$("rMsg").textContent="";save();renderRooms();
+}
+$("rAdd").onclick=addRoom;
+$("rName").addEventListener("keydown",e=>{if(e.key==="Enter")addRoom();});
+$("rNights").addEventListener("input",()=>{const v=parseInt($("rNights").value);if(v>=1){S.nights=Math.min(14,v);save();renderRooms();}});
+$("rClear").onclick=()=>{S.assigns[curNight]={};save();renderRooms();};
+$("rCopy").onclick=()=>{
+  if(curNight===0){$("rMsg").textContent="Đây là đêm đầu tiên, không có đêm trước để sao chép.";return;}
+  S.assigns[curNight]=Object.assign({},asg(curNight-1));$("rMsg").textContent="Đã sao chép phân phòng từ "+nightLabel(curNight-1)+".";save();renderRooms();
+};
+function autoNight(n){
+  const st={};S.rooms.forEach(r=>st[r.id]={r,occ:[],fam:false,gen:""});
+  const rooms=S.rooms.map(r=>st[r.id]).sort((a,b)=>b.r.cap-a.r.cap);
+  const fams={};S.members.forEach(m=>{if(famOf(m))(fams[famOf(m)]=fams[famOf(m)]||[]).push(m);});
+  const left=[];
+  Object.values(fams).sort((a,b)=>b.length-a.length).forEach(g=>{
+    const fit=rooms.filter(x=>!x.occ.length&&x.r.cap>=g.length).sort((a,b)=>a.r.cap-b.r.cap)[0];
+    if(fit){fit.occ=g.slice();fit.fam=true;}else left.push(...g);
+  });
+  const singles=S.members.filter(m=>!famOf(m));
+  ["male","female"].forEach(gd=>singles.filter(m=>genOf(m)===gd).forEach(m=>{
+    const x=rooms.find(x=>!x.fam&&x.gen===gd&&x.occ.length<x.r.cap)||rooms.filter(x=>!x.fam&&!x.occ.length).sort((a,b)=>a.r.cap-b.r.cap)[0];
+    if(x){x.occ.push(m);x.gen=gd;}else left.push(m);
+  }));
+  singles.filter(m=>!genOf(m)).forEach(m=>left.push(m));
+  S.assigns[n]={};rooms.forEach(x=>x.occ.forEach(m=>S.assigns[n][m]=x.r.id));
+  return left;
+}
+function autoRun(all){
+  if(!S.rooms.length||!S.members.length){$("rMsg").textContent="Cần có phòng và thành viên trước.";return;}
+  const left=all?autoNight(0):autoNight(curNight);
+  if(all)for(let n=1;n<nightsN();n++)autoNight(n);
+  save();renderRooms();
+  $("rMsg").textContent=left.length?"Chưa xếp được "+left.length+" người (thiếu phòng/sức chứa hoặc chưa rõ giới tính): "+left.join(", "):(all?"Đã gợi ý cho tất cả các đêm, bạn có thể chỉnh từng đêm.":"Đã gợi ý xong, bạn có thể chỉnh lại thủ công.");
+}
+$("rAuto").onclick=()=>autoRun(false);
+$("rAutoAll").onclick=()=>autoRun(true);
+function renderAdv(){
+  const{nets,advTotal,fundSpent,fundRemain,units,bal}=calc();
+  const opts=S.members.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  $("aHolder").innerHTML='<option value="">💰 Quỹ chung (không gắn với ai)</option>'+opts;$("aHolder").value=S.members.includes(S.holder)?S.holder:"";
+  const cm=$("aMember").value;$("aMember").innerHTML=opts;if(S.members.includes(cm))$("aMember").value=cm;
+  if(document.activeElement!==$("aTarget"))$("aTarget").value=S.advTarget||"";
+  if(!$("aDate").value)$("aDate").value=today();
+  const k=[["Tổng tạm thu",fmt(advTotal),""],["Quỹ đã chi",fmt(fundSpent),""],[fundRemain<-1?"Quỹ chi vượt":"Quỹ còn lại",fmt(Math.abs(fundRemain)),fundRemain<-1?"neg":""],["Số lần thu",S.advances.length,""]];
+  $("aKpi").innerHTML=k.map(x=>`<div class="card kpi" style="margin:0"><span>${x[0]}</span><b class="${x[2]}">${x[1]}</b></div>`).join("");
+  // collection table
+  if(S.members.length){
+    const T=S.advTarget||0;
+    $("aTable").innerHTML=`<table><thead><tr><th>Thành viên</th>${T?'<th class="n">Mức đề nghị</th>':""}<th class="n">Đã nộp</th>${T?'<th class="n">Còn thiếu</th>':""}</tr></thead><tbody>`+
+      sortedMembers().map(m=>{const tg=T*wOf(m),got=bal[m].adv,miss=tg-got;return`<tr><td>${tIcon(m)} ${esc(m)}${famOf(m)?'<br><span class="sm">👪 '+esc(famOf(m))+"</span>":""}</td>${T?`<td class="n">${fmt(tg)}</td>`:""}<td class="n">${fmt(got)}</td>${T?`<td class="n ${miss>1?'neg':'pos'}">${miss>1?fmt(miss):"✅ đủ"}</td>`:""}</tr>`}).join("")+"</tbody></table>";
+  }else $("aTable").innerHTML="";
+  // settlement
+  const ents=Object.entries(nets).filter(([m])=>m!==FUNDN);
+  const owe=ents.filter(([,d])=>d<-1).sort((a,b)=>a[1]-b[1]),back=ents.filter(([,d])=>d>1).sort((a,b)=>b[1]-a[1]);
+  const li=(arr,sg)=>arr.length?arr.map(([m,d])=>`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>${tIcon(m)} ${esc(m)}${famOf(m)?' <span class="sm">· '+esc(famOf(m))+'</span>':''}${S.holder===m?' <span class="sm">(giữ quỹ)</span>':""}</span><b class="${sg}">${fmt(Math.abs(d))}</b></div>`).join(""):'<div class="sm" style="margin-top:4px">Không có.</div>';
+  const sum=a=>a.reduce((x,[,d])=>x+Math.abs(d),0);
+  $("aSettle").innerHTML=S.members.length?`<div class="kpi"><b style="font-size:15px" class="neg">Cần thu thêm (${owe.length}) · ${fmt(sum(owe))}</b>${li(owe,"neg")}</div><div class="kpi"><b style="font-size:15px" class="pos">Cần hoàn lại (${back.length}) · ${fmt(sum(back))}</b>${li(back,"pos")}</div>`:'<div class="empty" style="grid-column:1/-1">Thêm thành viên để xem.</div>';
+  const us=Object.values(units).filter(u=>u.name&&u.n>1&&Math.abs(u.net)>1);
+  let extra=us.length?`<div class="sm">Theo gia đình: `+us.map(u=>`👪 ${esc(u.name)} ${u.net<0?"cần nộp thêm <b>"+fmt(-u.net)+"</b>":"được hoàn <b>"+fmt(u.net)+"</b>"}`).join(" · ")+"</div>":"";
+  if(nets[FUNDN]!==undefined)extra+=`<div class="sm" style="margin-top:4px">Chưa chọn người giữ quỹ: ${nets[FUNDN]<0?"quỹ chung còn "+fmt(-nets[FUNDN])+" cần hoàn lại cho các bên":"quỹ chung đã chi vượt "+fmt(nets[FUNDN])+", cần thu thêm để bù"}.</div>`;
+  extra+=`<div class="sm" style="margin-top:4px">Số liệu = phần mỗi người đã ứng (trả hộ + tạm thu) trừ phần phải chịu${S.holder?`; ${esc(S.holder)} đã trừ số tiền quỹ đang cầm (${fmt(fundRemain)})`:""}. Chỉ chốt khi mọi khoản chi đã nhập đủ.</div>`;
+  $("aHist").innerHTML=extra+(S.advances.length?`<table style="margin-top:8px"><thead><tr><th>Ngày</th><th>Người nộp</th><th>Ghi chú</th><th>Chia đều cho</th><th class="n">Số tiền</th><th></th></tr></thead><tbody>`+S.advances.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(a=>`<tr><td>${esc(a.date.split("-").reverse().slice(0,2).join("/"))}</td><td>${esc(a.member)}</td><td class="sm">${esc(a.note||"")}</td><td class="sm">${famOf(a.member)?"👪 "+esc(famOf(a.member))+" ("+S.members.filter(m=>famOf(m)===famOf(a.member)).length+" người)":"Chỉ "+esc(a.member)}</td><td class="n">${fmt(a.amount)}</td><td class="n"><button class="x" data-ad="${a.id}">🗑</button></td></tr>`).join("")+"</tbody></table>":"");
+  $("aHist").querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{if(b.dataset.c){S.advances=S.advances.filter(a=>a.id!==b.dataset.ad);save();render();}else{b.dataset.c=1;b.textContent="Xóa?";setTimeout(()=>{b.dataset.c="";b.textContent="🗑"},2500);}});
+}
+$("aHolder").onchange=()=>{S.holder=$("aHolder").value;save();render();};
+$("aTarget").addEventListener("input",()=>{S.advTarget=+$("aTarget").value||0;save();renderAdv();});
+$("aFromPlan").onclick=()=>{
+  const{total,planTotal}=calc(),sw=S.members.reduce((x,m)=>x+wOf(m),0),g=total+planTotal;
+  if(!g||!sw){$("aMsg").textContent="Cần có khoản chi (đã chi hoặc dự kiến) và thành viên trước.";return;}
+  S.advTarget=Math.ceil(g/sw/10000)*10000;$("aMsg").textContent="";save();render();
+};
+$("aFromBudget").onclick=()=>{
+  const sw=S.members.reduce((x,m)=>x+wOf(m),0),b=S.trip.budget||0;
+  if(!b||!sw){$("aMsg").textContent="Cần nhập ngân sách và thành viên trước.";return;}
+  S.advTarget=Math.ceil(b/sw/10000)*10000;$("aMsg").textContent="";save();render();
+};
+function addAdv(){
+  const amt=+$("aAmt").value;
+  if(!S.members.length)return($("aMsg").textContent="Hãy thêm thành viên trước.");
+  if(!(amt>0))return($("aMsg").textContent="Số tiền phải lớn hơn 0.");
+  S.advances.push({id:Date.now()+""+Math.random().toString(36).slice(2,5),date:$("aDate").value||today(),member:$("aMember").value,amount:amt,note:$("aNote").value.trim()});
+  $("aAmt").value="";$("aNote").value="";$("aMsg").textContent="";save();render();
+}
+$("aAdd").onclick=addAdv;
+$("aAmt").addEventListener("keydown",e=>{if(e.key==="Enter")addAdv();});
+function toggleType(n){S.types[n]=isChild(n)?"adult":"child";save();render();}
+$("mAdd").onclick=addMember;
+$("mName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addMember();}});
+function removeMember(n){
+  if(S.expenses.some(e=>e.payer===n||e.split.includes(n))||S.advances.some(a=>a.member===n)||S.holder===n){alert_("Không thể xóa "+n+" vì đã có khoản chi, tạm thu hoặc đang giữ quỹ.");return;}
+  S.members=S.members.filter(m=>m!==n);delete S.types[n];delete S.fam[n];delete S.gender[n];S.assigns.forEach(a=>delete a[n]);save();render();
+}
+function alert_(t){$("eMsg").textContent=t;$("eMsg").style.color="var(--bad)";setTimeout(()=>$("eMsg").textContent="",4000);}
+
+function renderMembers(){
+  $("members").innerHTML=S.members.length?sortedMembers().map(m=>`<span class="chip">${tIcon(m)} ${esc(m)} <button class="x" data-gn="${esc(m)}" title="Bấm để đổi giới tính" style="font-size:12px;border-radius:99px">${gIcon(m)}</button><button class="x" data-ty="${esc(m)}" title="Bấm để đổi loại" style="font-size:12px;border-radius:99px">${isChild(m)?"Trẻ em":"Người lớn"}</button><button class="x" data-fm="${esc(m)}" title="Bấm để đổi nhóm" style="font-size:12px;border-radius:99px">${famOf(m)?"👪 "+esc(famOf(m)):"Cá nhân"}</button><button class="x" data-rm="${esc(m)}" title="Xóa">✕</button></span>`).join(""):'<span class="sm">Chưa có thành viên nào.</span>';
+  $("members").querySelectorAll("[data-gn]").forEach(b=>b.onclick=()=>{S.gender[b.dataset.gn]=genOf(b.dataset.gn)==="male"?"female":"male";save();render();});
+  $("members").querySelectorAll("[data-fm]").forEach(b=>b.onclick=()=>toggleFam(b.dataset.fm));
+  const fams=[...new Set(S.members.map(famOf).filter(Boolean))];
+  $("famList").innerHTML=fams.map(f=>`<option value="${esc(f)}">`).join("");
+  $("eQuick").innerHTML=S.members.length?'<span class="sm">Chọn nhanh:</span><button data-q="*">Tất cả</button>'+fams.map(f=>`<button data-q="${esc(f)}">👪 ${esc(f)}</button>`).join("")+'<button data-q="#single">Chỉ cá nhân</button>':"";
+  $("eQuick").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const q=b.dataset.q;document.querySelectorAll("#eSplit input").forEach(i=>{i.checked=q==="*"||(q==="#single"?!famOf(i.value):famOf(i.value)===q);});if($("eCustomOn").checked)renderCustom();});
+  $("members").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>removeMember(b.dataset.rm));
+  $("members").querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>toggleType(b.dataset.ty));
+  const cur=$("ePayer").value;
+  $("ePayer").innerHTML=S.members.map(m=>`<option>${esc(m)}</option>`).join("")+`<option value="${FUND}">${FUNDN} (tạm thu)</option>`;
+  if(S.members.includes(cur)||cur===FUND)$("ePayer").value=cur;
+  const checked=new Set([...document.querySelectorAll("#eSplit input:checked")].map(i=>i.value));
+  const first=!$("eSplit").children.length;
+  $("eSplit").innerHTML=sortedMembers().map(m=>`<label><input type="checkbox" value="${esc(m)}" ${(first||checked.has(m))?"checked":""}> ${tIcon(m)} ${esc(m)}</label>`).join("");
+  // new members default to checked
+  [...$("eSplit").querySelectorAll("input")].forEach(i=>{if(!checked.has(i.value)&&!first&&!window._known?.has(i.value))i.checked=true;});
+  window._known=new Set(S.members);
+}
+
+function sumCustom(){let t=0;document.querySelectorAll("#eCustom input").forEach(i=>t+=+i.value||0);$("eAmt").value=t||"";}
+function renderCustom(prefill){
+  if(!$("eCustomOn").checked){$("eCustom").innerHTML="";$("eAmt").disabled=false;return;}
+  const cur={};document.querySelectorAll("#eCustom input").forEach(i=>cur[i.dataset.m]=i.value);
+  const ms=[...document.querySelectorAll("#eSplit input:checked")].map(i=>i.value);
+  $("eCustom").innerHTML=ms.map(m=>`<div style="min-width:150px"><label>${tIcon(m)} ${esc(m)}</label><input type="number" min="0" step="1000" data-m="${esc(m)}" value="${prefill&&prefill[m]!=null?Math.round(prefill[m]):(cur[m]!=null?cur[m]:"")}"></div>`).join("");
+  $("eAmt").disabled=true;sumCustom();
+}
+$("eCustom").addEventListener("input",sumCustom);
+$("eSplit").addEventListener("change",()=>{if($("eCustomOn").checked)renderCustom();});
+$("eCustomOn").onchange=()=>{
+  let pre=null;
+  if($("eCustomOn").checked){const amt=+$("eAmt").value,ms=[...document.querySelectorAll("#eSplit input:checked")].map(i=>i.value);if(amt>0&&ms.length)pre=shareMap({amount:amt,split:ms});}
+  renderCustom(pre);
+};
+function saveExpense(){
+  let amt=+$("eAmt").value;const desc=$("eDesc").value.trim();
+  let split=[...document.querySelectorAll("#eSplit input:checked")].map(i=>i.value);
+  const customOn=$("eCustomOn").checked;let custom=null;
+  if(customOn){custom={};document.querySelectorAll("#eCustom input").forEach(i=>{const v=+i.value;if(v>0)custom[i.dataset.m]=v;});amt=Object.values(custom).reduce((a,b)=>a+b,0);split=Object.keys(custom);}
+  if(!S.members.length)return alert_("Hãy thêm thành viên trước.");
+  if(!desc)return alert_("Nhập nội dung khoản chi.");
+  if(!(amt>0))return alert_("Số tiền phải lớn hơn 0.");
+  if(!split.length)return alert_("Chọn ít nhất một người để chia.");
+  const status=$("eStatus").value,old=editId?S.expenses.find(e=>e.id===editId):null;
+  const est=status==="planned"?amt:(old?(old.est!=null?old.est:(old.status==="planned"?old.amount:undefined)):undefined);
+  const rec={id:editId||Date.now()+""+Math.random().toString(36).slice(2,6),date:$("eDate").value||today(),cat:$("eCat").value,desc,amount:amt,payer:$("ePayer").value,split,status};
+  if(custom)rec.custom=custom;
+  if(est!==undefined)rec.est=est;
+  if(editId){S.expenses=S.expenses.map(e=>e.id===editId?rec:e);}else S.expenses.push(rec);
+  endEdit();save();render();
+  $("eDesc").value="";$("eAmt").value="";$("eDesc").focus();
+}
+function endEdit(){$("eCustomOn").checked=false;$("eCustom").innerHTML="";$("eAmt").disabled=false;editId=null;$("formTitle").textContent="2. Thêm khoản chi";$("eSave").textContent="Thêm khoản chi";$("eCancel").style.display="none";}
+$("eSave").onclick=saveExpense;
+$("eCancel").onclick=()=>{endEdit();$("eDesc").value="";$("eAmt").value="";};
+$("eAmt").addEventListener("keydown",e=>{if(e.key==="Enter")saveExpense();});
+function startEdit(id){
+  const e=S.expenses.find(x=>x.id===id);if(!e)return;
+  editId=id;$("formTitle").textContent="Sửa khoản chi";$("eSave").textContent="Lưu thay đổi";$("eCancel").style.display="";
+  $("eDate").value=e.date;$("eCat").value=e.cat;$("eDesc").value=e.desc;$("eAmt").value=e.amount;$("ePayer").value=e.payer;$("eStatus").value=e.status==="planned"?"planned":"actual";
+  document.querySelectorAll("#eSplit input").forEach(i=>i.checked=e.split.includes(i.value));
+  $("eCustomOn").checked=!!(e.custom&&Object.keys(e.custom).length);renderCustom(e.custom);
+  $("formTitle").scrollIntoView({behavior:"smooth"});
+}
+function delExpense(id){S.expenses=S.expenses.filter(e=>e.id!==id);if(editId===id)endEdit();save();render();}
+
+function shareMap(e){
+  const r={};
+  if(e.custom&&Object.keys(e.custom).length){Object.entries(e.custom).forEach(([m,v])=>{if(v>0)r[m]=v;});return r;}
+  const sw=e.split.reduce((a,m)=>a+wOf(m),0);
+  e.split.forEach(m=>{r[m]=sw>0?e.amount*wOf(m)/sw:e.amount/e.split.length;});
+  return r;
+}
+function calc(){
+  const EX=S.expenses.filter(isAct);
+  const planned=S.expenses.filter(e=>!isAct(e));let planTotal=0;const planByCat={},planShare={};S.members.forEach(m=>planShare[m]=0);
+  planned.forEach(e=>{planTotal+=e.amount;planByCat[e.cat]=(planByCat[e.cat]||0)+e.amount;Object.entries(shareMap(e)).forEach(([m,v])=>{if(m in planShare)planShare[m]+=v;});});
+  const total=EX.reduce((s,e)=>s+e.amount,0);
+  const bal={};S.members.forEach(m=>bal[m]={paid:0,share:0,room:0,adv:0});
+  let fundSpent=0,advTotal=0;
+  EX.forEach(e=>{
+    if(e.payer===FUND)fundSpent+=e.amount;else if(bal[e.payer])bal[e.payer].paid+=e.amount;
+    Object.entries(shareMap(e)).forEach(([m,v])=>{if(bal[m]){bal[m].share+=v;if(e.cat===LODGE)bal[m].room+=v;}});
+  });
+  S.advances.forEach(a=>{if(!bal[a.member])return;advTotal+=a.amount;const f=famOf(a.member),g=f?S.members.filter(m=>famOf(m)===f):[a.member];g.forEach(m=>{bal[m].adv+=a.amount/g.length;});});
+  const fundRemain=advTotal-fundSpent;
+  const nets={};S.members.forEach(m=>{nets[m]=bal[m].paid+bal[m].adv-bal[m].share;});
+  if(S.holder&&nets[S.holder]!==undefined)nets[S.holder]-=fundRemain;else if(Math.abs(fundRemain)>1)nets[FUNDN]=-fundRemain;
+  const byCat={};EX.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amount);
+  const grp={adult:{n:0,share:0,cat:{}},child:{n:0,share:0,cat:{}}};
+  S.members.forEach(m=>{grp[isChild(m)?"child":"adult"].n++;grp[isChild(m)?"child":"adult"].share+=bal[m].share;});
+  EX.forEach(e=>{
+    Object.entries(shareMap(e)).forEach(([m,v])=>{if(!bal[m])return;const g=grp[isChild(m)?"child":"adult"];g.cat[e.cat]=(g.cat[e.cat]||0)+v;});
+  });
+  const units={};
+  S.members.forEach(m=>{const k=famOf(m)||"\u0000single";const u=units[k]||(units[k]={name:famOf(m),n:0,adult:0,child:0,share:0,room:0,paid:0,net:0});u.n++;u[isChild(m)?"child":"adult"]++;u.share+=bal[m].share;u.room+=bal[m].room;u.paid+=bal[m].paid+bal[m].adv;u.net+=nets[m];});
+  const lodgeTotal=EX.filter(e=>e.cat===LODGE).reduce((s,e)=>s+e.amount,0);
+  return{total,bal,byCat,grp,units,lodgeTotal,nets,fundSpent,advTotal,fundRemain,planTotal,planByCat,planShare};
+}
+function settlements(nets){
+  const cr=[],db=[];
+  Object.entries(nets).forEach(([m,d])=>{if(d>1)cr.push([m,d]);else if(d<-1)db.push([m,-d]);});
+  cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);
+  const out=[];let i=0,j=0;
+  while(i<cr.length&&j<db.length){
+    const x=Math.min(cr[i][1],db[j][1]);out.push([db[j][0],cr[i][0],x]);
+    cr[i][1]-=x;db[j][1]-=x;if(cr[i][1]<1)i++;if(db[j][1]<1)j++;
+  }
+  return out;
+}
+function days(){
+  const{start,end}=S.trip;if(!start||!end)return 0;
+  const d=Math.round((new Date(end)-new Date(start))/864e5)+1;return d>0?d:0;
+}
+function renderSummary(){
+  const{total,planTotal}=calc(),n=S.members.length,d=days(),b=S.trip.budget||0,grand=total+planTotal;
+  const k=[
+    ["Đã chi (thực tế)",fmt(total),""],
+    ["Dự kiến chưa chi",fmt(planTotal),""],
+    ["Tổng dự toán"+(n?" · "+fmt(grand/n)+"/người":"")+(d?" · "+fmt(grand/d)+"/ngày":""),fmt(grand),""],
+    [b?"Ngân sách còn lại (theo dự toán)":"Số khoản chi",b?fmt(b-grand):S.expenses.length,b&&b-grand<0?"neg":""]
+  ];
+  $("kpis").innerHTML=k.map(x=>`<div class="card kpi" style="margin:0"><span>${x[0]}</span><b class="${x[2]}">${x[1]}</b></div>`).join("");
+  if(b){
+    const pct=grand/b*100,pa=Math.min(100,total/b*100),pp=Math.max(0,Math.min(100,pct)-pa);
+    $("budgetCard").style.display="";
+    $("budgetCard").innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Ngân sách ${fmt(b)}: đã chi ${fmt(total)} + dự kiến ${fmt(planTotal)} = ${fmt(grand)}</b><span class="${pct>100?'neg':pct>80?'':'pos'}" style="text-align:right">${pct.toFixed(0)}%${pct>100?" — vượt "+fmt(grand-b):pct>80?" — sắp hết":""}</span></div><div class="bar ${pct>100?'over':''}" style="display:flex"><i style="width:${pa}%"></i><i style="width:${pp}%;opacity:.4"></i></div><div class="sm" style="margin-top:4px">Phần đậm: đã chi thực tế · phần nhạt: dự kiến chưa chi.</div>`;
+  }else $("budgetCard").style.display="none";
+}
+function render(){
+  renderMembers();renderSummary();renderRooms();renderAdv();
+  const{total,bal,byCat,grp,units,lodgeTotal,nets,planTotal,planByCat,planShare}=calc();
+  // families
+  if(S.members.length){
+    const us=Object.values(units).sort((a,b)=>(!a.name)-(!b.name)||a.name.localeCompare(b.name,"vi"));
+    $("byFam").innerHTML=`<div class="sm" style="margin-bottom:8px">Tổng tiền phòng (hạng mục Lưu trú): <b>${fmt(lodgeTotal)}</b>${S.members.length?" · bình quân đầu người: <b>"+fmt(lodgeTotal/S.members.length)+"</b>":""}</div><div style="overflow-x:auto"><table><thead><tr><th>Nhóm</th><th class="n">Thành viên</th><th class="n">Tiền phòng</th><th class="n">Phòng/người</th><th class="n">Tổng phần chịu</th><th class="n">Đã trả + tạm thu</th><th class="n">Còn thiếu/thừa</th></tr></thead><tbody>`+
+      us.map(u=>{const d=u.net;return`<tr><td>${u.name?"👪 "+esc(u.name):"🧍 Cá nhân"}</td><td class="n">${u.n} <span class="sm">(${u.adult} NL${u.child?", "+u.child+" TE":""})</span></td><td class="n"><b>${fmt(u.room)}</b></td><td class="n">${fmt(u.room/u.n)}</td><td class="n">${fmt(u.share)}</td><td class="n">${fmt(u.paid)}</td><td class="n ${d>1?'pos':d<-1?'neg':''}">${d>1?'+':''}${fmt(d)}</td></tr>`}).join("")+`</tbody></table></div><div class="sm" style="margin-top:6px">Tiền phòng tính từ các khoản chi thuộc hạng mục "🏨 Lưu trú", chia theo những người được chọn ở từng khoản. Muốn mỗi gia đình tự chịu phòng riêng, tạo khoản Lưu trú và chọn nhanh "👪 tên gia đình".</div>`;
+  }else $("byFam").innerHTML='<div class="empty">Thêm thành viên để xem.</div>';
+  // group
+  if(S.members.length){
+    const cats=CATS.map(c=>c[0]+" "+c[1]);
+    const gr=[["adult","🧑 Người lớn"],["child","🧒 Trẻ em"]];
+    $("byGroup").innerHTML=`<table><thead><tr><th>Nhóm</th><th class="n">Số người</th><th class="n">Tổng phần chịu</th><th class="n">Bình quân/người</th>${cats.map(c=>`<th class="n">${esc(c)}</th>`).join("")}</tr></thead><tbody>`+
+      gr.map(([k,l])=>{const g=grp[k];return`<tr><td>${l}</td><td class="n">${g.n}</td><td class="n"><b>${fmt(g.share)}</b></td><td class="n">${g.n?fmt(g.share/g.n):"—"}</td>${cats.map(c=>`<td class="n">${g.cat[c]?fmt(g.cat[c]):"—"}</td>`).join("")}</tr>`}).join("")+`</tbody></table><div class="sm" style="margin-top:6px">Trẻ em đang tính ${S.childPct??100}% phần của người lớn (chỉnh ở mục 1).</div>`;
+  }else $("byGroup").innerHTML='<div class="empty">Thêm thành viên để xem.</div>';
+  // category
+  const rows=CATS.map(c=>{const k=c[0]+" "+c[1];return[k,byCat[k]||0,planByCat[k]||0];}).filter(r=>r[1]>0||r[2]>0);
+  const gt=total+planTotal;
+  $("byCat").innerHTML=rows.length?rows.map(([k,v,pv])=>`<div class="cat" style="grid-template-columns:110px 1fr 150px"><span>${esc(k)}</span><div class="bar" style="display:flex"><i style="width:${gt?v/gt*100:0}%"></i><i style="width:${gt?pv/gt*100:0}%;opacity:.4"></i></div><span style="text-align:right">${fmt(v)}${pv?`<br><span class="sm">+ ${fmt(pv)} dự kiến</span>`:""}</span></div>`).join("")+'<div class="sm" style="margin-top:6px">Đậm: đã chi · nhạt: dự kiến.</div>':'<div class="empty">Chưa có dữ liệu.</div>';
+  // settle
+  const ms=sortedMembers().map(m=>[m,bal[m]]);
+  let h="";
+  if(ms.length){
+    h+=`<table><thead><tr><th>Thành viên</th><th>Nhóm</th><th class="n">Tiền phòng</th><th class="n">Đã trả hộ</th><th class="n">Tạm thu</th><th class="n">Phải chịu (đã chi)</th><th class="n">Dự toán cả chuyến</th><th class="n">Chênh lệch</th></tr></thead><tbody>`+
+    ms.map(([m,b])=>{const d=nets[m];return`<tr><td>${tIcon(m)} ${esc(m)}</td><td class="sm">${famOf(m)?"👪 "+esc(famOf(m)):"Cá nhân"}</td><td class="n">${fmt(b.room)}</td><td class="n">${fmt(b.paid)}</td><td class="n">${fmt(b.adv)}</td><td class="n">${fmt(b.share)}</td><td class="n">${fmt(b.share+planShare[m])}</td><td class="n ${d>1?'pos':d<-1?'neg':''}">${d>1?'+':''}${fmt(d)}</td></tr>`}).join("")+`</tbody></table>`;
+    const st=settlements(nets);
+    h+=`<div style="margin-top:10px"><b style="font-size:13px">Cách thanh toán gọn nhất (đã tính tạm thu &amp; quỹ)</b>`+(st.length?st.map(([a,b,x])=>`<div style="margin-top:4px">${esc(a)} → ${esc(b)}: <b>${fmt(x)}</b></div>`).join(""):'<div class="sm" style="margin-top:4px">Không ai nợ ai.</div>')+`</div>`;
+  }else h='<div class="empty">Thêm thành viên để bắt đầu.</div>';
+  $("settle").innerHTML=h;
+  // list
+  const f=$("fCat").value,fs=$("fStatus").value;
+  const list=S.expenses.filter(e=>(!f||e.cat===f)&&(!fs||(fs==="planned")===!isAct(e))).sort((a,b)=>b.date.localeCompare(a.date));
+  $("list").innerHTML=list.length?list.map(e=>`<tr><td>${esc(e.date.split("-").reverse().slice(0,2).join("/"))}</td><td>${esc(e.cat)}<br><b>${esc(e.desc)}</b></td><td>${esc(payerLabel(e.payer))}</td><td class="sm">${e.custom?Object.entries(e.custom).map(([m,v])=>esc(m)+": "+fmt(v)).join("<br>"):e.split.length===S.members.length?"Tất cả":esc(e.split.join(", "))}</td><td class="sm">${isAct(e)?"✅ Đã chi"+(e.est!=null&&e.est!==e.amount?`<br>dự kiến ${fmt(e.est)} (${e.amount>e.est?"+":""}${fmt(e.amount-e.est)})`:""):"🕒 Dự kiến"}</td><td class="n" style="${isAct(e)?"":"opacity:.75;font-style:italic"}">${fmt(e.amount)}</td><td class="n">${isAct(e)?"":`<button class="x" data-ok="${e.id}" title="Đã chi đúng số dự kiến">✔</button><button class="x" data-real="${e.id}" title="Nhập số tiền chi thực tế">💸</button>`}<button class="x" data-ed="${e.id}" title="Sửa">✎</button><button class="x" data-del="${e.id}" title="Xóa">🗑</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty">Chưa có khoản chi nào.</td></tr>';
+  $("list").querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{const e=S.expenses.find(x=>x.id===b.dataset.ok);if(e){e.est=e.amount;e.status="actual";save();render();}});
+  $("list").querySelectorAll("[data-real]").forEach(b=>b.onclick=()=>{startEdit(b.dataset.real);$("eStatus").value="actual";$("eAmt").focus();$("eMsg").textContent="Nhập số tiền thực tế rồi bấm Lưu thay đổi.";$("eMsg").style.color="var(--mute)";});
+  $("list").querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>startEdit(b.dataset.ed));
+  $("list").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(b.dataset.c){delExpense(b.dataset.del)}else{b.dataset.c=1;b.textContent="Xóa?";setTimeout(()=>{b.dataset.c="";b.textContent="🗑"},2500)}});
+}
+$("fCat").onchange=render;$("fStatus").onchange=render;
+
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text);$("toolMsg").textContent=msg;}
+  catch(e){const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();try{document.execCommand("copy");$("toolMsg").textContent=msg}catch(_){$("toolMsg").textContent="Trình duyệt chặn sao chép, hãy thử lại."}t.remove();}
+  setTimeout(()=>$("toolMsg").textContent="",3500);
+}
+$("copyTxt").onclick=()=>{
+  const{total,bal,byCat,grp,units,lodgeTotal,nets,fundSpent,advTotal,fundRemain,planTotal,planByCat}=calc(),st=settlements(nets);
+  let t=`BÁO CÁO CHI PHÍ: ${S.trip.name||"Chuyến đi"}\n`;
+  if(S.trip.start||S.trip.end)t+=`Thời gian: ${S.trip.start||"?"} → ${S.trip.end||"?"}\n`;
+  t+=`Đã chi: ${fmt(total)} · Dự kiến chưa chi: ${fmt(planTotal)} · Tổng dự toán: ${fmt(total+planTotal)}`+(S.trip.budget?` / Ngân sách ${fmt(S.trip.budget)}`:"")+`\n\nTheo hạng mục:\n`;
+  CATS.map(c=>c[0]+" "+c[1]).forEach(k=>{if(byCat[k]||planByCat[k])t+=`- ${k}: ${fmt(byCat[k]||0)}`+(planByCat[k]?` (+ dự kiến ${fmt(planByCat[k])})`:"")+"\n";});
+  t+=`\nTheo nhóm (trẻ em tính ${S.childPct??100}% phần người lớn):\n- Người lớn (${grp.adult.n}): ${fmt(grp.adult.share)}\n- Trẻ em (${grp.child.n}): ${fmt(grp.child.share)}\n`;
+  t+=`\nTiền phòng (tổng ${fmt(lodgeTotal)}):\n`+Object.values(units).map(u=>`- ${u.name?"Gia đình "+u.name:"Cá nhân"} (${u.n} người): ${fmt(u.room)}, bình quân ${fmt(u.room/u.n)}/người`).join("\n")+"\n";
+  if(S.rooms.length)for(let n=0;n<nightsN();n++){t+=`\nPhân phòng ${nightLabel(n).toLowerCase()}:\n`+S.rooms.map(r=>`- ${r.name}: ${roomMembers(r.id,n).map(m=>m+" ("+(genOf(m)==="male"?"nam":genOf(m)==="female"?"nữ":"?")+")").join(", ")||"(trống)"}`).join("\n")+"\n";}
+  if(S.advances.length)t+=`\nTạm thu: ${fmt(advTotal)} · quỹ đã chi ${fmt(fundSpent)} · quỹ còn ${fmt(fundRemain)}${S.holder?" ("+S.holder+" giữ quỹ)":""}\nQuyết toán:\n`+Object.entries(nets).filter(([m,d])=>Math.abs(d)>1).map(([m,d])=>`- ${m}: ${d<0?"cần nộp thêm "+fmt(-d):"được hoàn lại "+fmt(d)}`).join("\n")+"\n";
+  t+=`\nCân đối:\n`;Object.entries(bal).forEach(([m,b])=>t+=`- ${m} (${isChild(m)?"trẻ em":"người lớn"}${famOf(m)?", "+famOf(m):", cá nhân"}): phòng ${fmt(b.room)}, đã trả ${fmt(b.paid)}, phải chịu ${fmt(b.share)}\n`);
+  t+=`\nThanh toán:\n`+(st.length?st.map(([a,b,x])=>`- ${a} chuyển ${b}: ${fmt(x)}`).join("\n"):"- Không ai nợ ai");
+  copy(t,"Đã sao chép báo cáo.");
+};
+$("copyCsv").onclick=()=>{
+  const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  const lines=[["Ngày","Hạng mục","Nội dung","Số tiền","Người trả","Chia cho","Trạng thái","Số tiền dự kiến"].map(q).join("\t")];
+  S.expenses.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>lines.push([e.date,e.cat,e.desc,e.amount,payerLabel(e.payer),(e.custom?Object.entries(e.custom).map(([m,v])=>m+": "+v).join("; "):e.split.join(", ")),isAct(e)?"Đã chi":"Dự kiến",e.est!=null?e.est:""].map(q).join("\t")));
+  copy(lines.join("\n"),"Đã sao chép, hãy dán vào Excel/Google Sheets.");
+};
+$("reset").onclick=function(){
+  if(!this.dataset.c){this.dataset.c=1;this.textContent="Bấm lần nữa để xác nhận xóa";setTimeout(()=>{this.dataset.c="";this.textContent="Xóa toàn bộ dữ liệu"},3500);return;}
+  S={trip:{name:"",start:"",end:"",budget:0},members:[],types:{},fam:{},gender:{},rooms:[],assign:{},nights:2,assigns:[{}],advances:[],holder:"",advTarget:0,childPct:100,expenses:[]};save();loadTrip();endEdit();window._known=null;$("eSplit").innerHTML="";render();
+  this.dataset.c="";this.textContent="Xóa toàn bộ dữ liệu";
+};
+loadTrip();render();
+
+function labelTables(){
+  ["list","settle","aHist","byFam","byGroup"].forEach(id=>{
+    const box=document.getElementById(id);if(!box)return;
+    const tb=box.tagName==="TBODY"?box.closest("table"):box.querySelector("table");
+    if(!tb)return;
+    tb.classList.add("stack");
+    const hs=[...tb.querySelectorAll("thead th")].map(t=>t.textContent.trim());
+    tb.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>{if(td.tagName==="TD"&&td.colSpan<2)td.setAttribute("data-l",hs[i]||"");}));
+  });
+  document.querySelectorAll(".tblwrap,#byGroup").forEach(()=>{});
+}
+(function(){
+  const _r=render;
+  render=function(){_r.apply(this,arguments);labelTables();};
+  const _a=renderAdv,_rr=renderRooms;
+  renderAdv=function(){_a.apply(this,arguments);labelTables();};
+  renderRooms=function(){_rr.apply(this,arguments);labelTables();};
+  document.querySelectorAll("#bnav [data-go]").forEach(b=>b.onclick=()=>{
+    const el=document.getElementById(b.dataset.go);if(!el)return;
+    el.scrollIntoView({behavior:"smooth",block:"start"});
+    if(b.dataset.go==="sec-add"){setTimeout(()=>{try{$("eDesc").focus({preventScroll:true})}catch(e){}},450);}
+  });
+  const secs=["top","sec-list","sec-add","sec-room","sec-adv"];
+  if("IntersectionObserver" in window){
+    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){document.querySelectorAll("#bnav button").forEach(x=>x.classList.toggle("on",x.dataset.go===e.target.id));}});},{rootMargin:"-30% 0px -60% 0px"});
+    secs.forEach(i=>{const el=document.getElementById(i);if(el)io.observe(el);});
+  }
+  labelTables();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});}
+</script>
+</body>
+</html>
